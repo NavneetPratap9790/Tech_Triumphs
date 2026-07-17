@@ -1,0 +1,76 @@
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Manrope", sans-serif;
+  --font-label: "Plus Jakarta Sans", sans-serif;
+  
+  --color-lime-primary: #DFFF00;
+  --color-club-dark: #0A0A0A;
+  --color-club-gray: #F5F5F5;
+  --color-club-border: #E5E5E5;
+  --color-club-text: #4A4A4A;
+}
+
+@layer base {
+  body {
+    background-color: #0A0A0A;
+    color: #FFFFFF;
+    font-family: var(--font-sans);
+    overflow-x: hidden;
+  }
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #0A0A0A;
+}
+::-webkit-scrollbar-thumb {
+  background: #333333;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #DFFF00;
+}
+
+/* Rotating Badge Keyframes */
+@keyframes rotate {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.rotating-badge {
+  animation: rotate 20s linear infinite;
+}
+
+/* Hero Glow Text */
+.hero-glow {
+  text-shadow: 0 0 25px rgba(223, 255, 0, 0.45), 0 0 10px rgba(223, 255, 0, 0.2);
+}
+
+/* Wave Background Transition */
+.wave-divider {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  overflow: hidden;
+  line-height: 0;
+  transform: rotate(180deg);
+}
+
+.wave-divider svg {
+  position: relative;
+  display: block;
+  width: calc(100% + 1.3px);
+  height: 120px;
+}
+
+.wave-divider .shape-fill {
+  fill: #FFFFFF;
+}
+

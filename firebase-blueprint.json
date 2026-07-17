@@ -1,0 +1,117 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Information about authenticated community members",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "rollNumber": { "type": "string" },
+        "admissionId": { "type": "string" },
+        "branch": { "type": "string" },
+        "section": { "type": "string" },
+        "year": { "type": "string" },
+        "phone": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["uid", "name", "email"]
+    },
+    "Event": {
+      "title": "Event",
+      "description": "Community Event organized by the club",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "date": { "type": "object" },
+        "venue": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "status": { "type": "string", "enum": ["upcoming", "archived"] },
+        "googleSheetId": { "type": "string" },
+        "createdAt": { "type": "object" }
+      },
+      "required": ["id", "title", "description", "date", "venue", "status"]
+    },
+    "TeamMember": {
+      "title": "Team Member",
+      "description": "Information about club personnel and team members",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "role": { "type": "string", "enum": ["Faculty", "President", "Vice President", "Core Member"] },
+        "imageUrl": { "type": "string" },
+        "orderIndex": { "type": "integer" },
+        "subtitle": { "type": "string" },
+        "department": { "type": "string" },
+        "linkedinUrl": { "type": "string" },
+        "githubUrl": { "type": "string" },
+        "skills": { "type": "string" }
+      },
+      "required": ["id", "name", "role", "imageUrl", "orderIndex"]
+    },
+    "EventConfig": {
+      "title": "Event Configuration",
+      "description": "Configuration mapping a specific event to its targeting Google Sheet",
+      "type": "object",
+      "properties": {
+        "eventId": { "type": "string" },
+        "sheetId": { "type": "string" },
+        "sheetUrl": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["eventId"]
+    },
+    "EventRegistration": {
+      "title": "Event Registration",
+      "description": "A single user registration for a specific community event",
+      "type": "object",
+      "properties": {
+        "registrationId": { "type": "string" },
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "userEmail": { "type": "string" },
+        "userPhoto": { "type": "string" },
+        "eventId": { "type": "string" },
+        "eventTitle": { "type": "string" },
+        "rollNumber": { "type": "string" },
+        "admissionId": { "type": "string" },
+        "branch": { "type": "string" },
+        "section": { "type": "string" },
+        "year": { "type": "string" },
+        "phone": { "type": "string" },
+        "ticketNumber": { "type": "string" },
+        "createdAt": { "type": "object" },
+        "sheetSynced": { "type": "boolean" },
+        "sheetError": { "type": "string" }
+      },
+      "required": ["registrationId", "userId", "eventId", "rollNumber", "admissionId", "branch", "section", "year", "phone", "ticketNumber"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profiles"
+    },
+    "/events/{eventId}": {
+      "schema": "Event",
+      "description": "Community events list"
+    },
+    "/team/{memberId}": {
+      "schema": "TeamMember",
+      "description": "Club team roster list"
+    },
+    "/events_config/{eventId}": {
+      "schema": "EventConfig",
+      "description": "Mapping from eventId to Google Sheet Id for the event"
+    },
+    "/registrations/{registrationId}": {
+      "schema": "EventRegistration",
+      "description": "User event registrations"
+    }
+  }
+}

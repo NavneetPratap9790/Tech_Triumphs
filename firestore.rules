@@ -1,0 +1,180 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 1. Global Safety Net - Default Deny Catch-All
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Auth Helper Functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isPrimaryAdmin() {
+      return isEmailVerified() && request.auth.token.email == "a2023cs9790@imsec.ac.in";
+    }
+
+    function hasActiveRole(roleName) {
+      return isEmailVerified() && 
+             exists(/databases/$(database)/documents/roles/$(request.auth.token.email)) && 
+             get(/databases/$(database)/documents/roles/$(request.auth.token.email)).data.role == roleName &&
+             get(/databases/$(database)/documents/roles/$(request.auth.token.email)).data.status == "active";
+    }
+
+    function isAdmin() {
+      return isPrimaryAdmin() || hasActiveRole("admin");
+    }
+
+    function isManager() {
+      return hasActiveRole("manager");
+    }
+
+    function isAuthorizedStaff() {
+      return isAdmin() || isManager();
+    }
+
+    function isCoreRole(role) {
+      return role == "Core Member";
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Entity validation helpers
+    function isValidUser(data) {
+      return data.uid is string && data.uid.size() <= 128
+          && data.name is string && data.name.size() <= 100
+          && data.email is string && data.email.size() <= 100
+          && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 1000))
+          && (!('rollNumber' in data) || (data.rollNumber is string && data.rollNumber.size() <= 100))
+          && (!('admissionId' in data) || (data.admissionId is string && data.admissionId.size() <= 100))
+          && (!('branch' in data) || (data.branch is string && data.branch.size() <= 100))
+          && (!('section' in data) || (data.section is string && data.section.size() <= 100))
+          && (!('year' in data) || (data.year is string && data.year.size() <= 100))
+          && (!('phone' in data) || (data.phone is string && data.phone.size() <= 100))
+          && data.createdAt is string && data.createdAt.size() <= 50;
+    }
+
+    function isValidEvent(data) {
+      return data.id is string && data.id.size() <= 128
+          && data.title is string && data.title.size() <= 200
+          && data.description is string && data.description.size() <= 5000
+          && data.date is timestamp
+          && data.venue is string && data.venue.size() <= 200
+          && (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 1000))
+          && data.status is string && (data.status == 'upcoming' || data.status == 'archived')
+          && (!('googleSheetId' in data) || (data.googleSheetId is string && data.googleSheetId.size() <= 100))
+          && data.createdAt is timestamp;
+    }
+
+    function isValidTeamMember(data) {
+      return data.id is string && data.id.size() <= 128
+          && data.name is string && data.name.size() <= 100
+          && data.role is string && (data.role == 'Faculty' || data.role == 'President' || data.role == 'Vice President' || data.role == 'Core Member')
+          && data.imageUrl is string && data.imageUrl.size() <= 1000
+          && data.orderIndex is int
+          && (!('subtitle' in data) || (data.subtitle is string && data.subtitle.size() <= 100))
+          && (!('department' in data) || (data.department is string && data.department.size() <= 100))
+          && (!('linkedinUrl' in data) || (data.linkedinUrl is string && data.linkedinUrl.size() <= 500))
+          && (!('githubUrl' in data) || (data.githubUrl is string && data.githubUrl.size() <= 500))
+          && (!('skills' in data) || (data.skills is string && data.skills.size() <= 500));
+    }
+
+    function isValidEventConfig(data) {
+      return data.eventId is string && data.eventId.size() <= 100
+          && (!('sheetId' in data) || (data.sheetId is string && data.sheetId.size() <= 100))
+          && (!('sheetUrl' in data) || (data.sheetUrl is string && data.sheetUrl.size() <= 300))
+          && (!('sheetName' in data) || (data.sheetName is string && data.sheetName.size() <= 100));
+    }
+
+    function isValidRegistration(data) {
+      return data.registrationId is string && data.registrationId.size() <= 128
+          && data.userId is string && data.userId.size() <= 128
+          && data.eventId is string && data.eventId.size() <= 128
+          && data.eventTitle is string && data.eventTitle.size() <= 200
+          && data.userName is string && data.userName.size() <= 100
+          && data.userEmail is string && data.userEmail.size() <= 100
+          && (!('userPhoto' in data) || (data.userPhoto is string && data.userPhoto.size() <= 1000))
+          && data.rollNumber is string && data.rollNumber.size() <= 50
+          && data.admissionId is string && data.admissionId.size() <= 50
+          && data.branch is string && data.branch.size() <= 100
+          && data.section is string && data.section.size() <= 50
+          && data.year is string && data.year.size() <= 50
+          && data.phone is string && data.phone.size() <= 50
+          && data.ticketNumber is string && data.ticketNumber.size() <= 50
+          && data.sheetSynced is bool
+          && (!('sheetError' in data) || (data.sheetError is string && data.sheetError.size() <= 2000));
+    }
+
+    // Users rules block
+    match /users/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId) && isValidUser(incoming());
+      allow update: if isOwner(userId) && isValidUser(incoming()) && incoming().createdAt == existing().createdAt;
+    }
+
+    // Events config mappings rules block
+    match /events_config/{eventId} {
+      allow read: if isSignedIn();
+      allow create, update: if isAdmin() && isValidId(eventId) && isValidEventConfig(incoming());
+      allow delete: if isAdmin();
+    }
+
+    // Events rules block
+    match /events/{eventId} {
+      allow read: if true;
+      allow create: if isAuthorizedStaff() && isValidId(eventId) && isValidEvent(incoming());
+      allow update: if isAuthorizedStaff() && isValidId(eventId) && isValidEvent(incoming());
+      allow delete: if isAuthorizedStaff();
+    }
+
+    // Team rules block
+    match /team/{memberId} {
+      allow read: if true;
+      allow create: if (isAdmin() && isValidId(memberId) && isValidTeamMember(incoming()))
+                    || (isManager() && isValidId(memberId) && isValidTeamMember(incoming()) && isCoreRole(incoming().role));
+      allow update: if (isAdmin() && isValidId(memberId) && isValidTeamMember(incoming()))
+                    || (isManager() && isValidId(memberId) && isValidTeamMember(incoming()) && isCoreRole(incoming().role));
+      allow delete: if isAdmin() || (isManager() && isCoreRole(existing().role));
+    }
+
+    // Roles rules block
+    match /roles/{email} {
+      allow read: if isSignedIn();
+      allow create: if (isPrimaryAdmin() && isValidId(email))
+                    || (isAdmin() && isValidId(email) && request.resource.data.status == 'pending');
+      allow update, delete: if isPrimaryAdmin();
+    }
+
+    // Registrations rules block
+    match /registrations/{registrationId} {
+      allow get: if isEmailVerified() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isEmailVerified() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isEmailVerified() && isValidId(registrationId) && incoming().userId == request.auth.uid && isValidRegistration(incoming());
+      allow update: if isEmailVerified() && (existing().userId == request.auth.uid || isAdmin())
+          && incoming().userId == existing().userId
+          && incoming().eventId == existing().eventId
+          && incoming().diff(existing()).affectedKeys().hasOnly(['sheetSynced', 'sheetError']);
+      allow delete: if isAdmin();
+    }
+  }
+}
